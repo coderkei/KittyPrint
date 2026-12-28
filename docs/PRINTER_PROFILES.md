@@ -6,7 +6,11 @@ profile manager in KittyPrint to save, import, apply or export them.
 ## File format
 
 Download the [tested CYLO profile](profiles/CYLO-436402.kittyprint-profile.txt)
-as an example.
+as an example. The CYLO 436402 appears to belong to the A35/YHK family,
+so WalkPrint-compatible A35 owners can try this profile as a starting point.
+Other A35 firmware variants are not verified; run the compatibility test and
+adjust the transmission settings if necessary. See the [protocol notes](PROTOCOL.md)
+for the evidence and limitations.
 
 Version 1 is UTF-8 Java properties text, normally saved as
 `.kittyprint-profile.txt`. A profile contains the following required keys:

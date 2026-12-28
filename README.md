@@ -13,6 +13,15 @@ Development and hardware testing started with the **CYLO Mini Thermal Printer
 (436402)**. It appears as `CYLO BTPRINTER` over Bluetooth
 Low Energy and uses a 384-dot print head on 57–58 mm continuous thermal paper.
 
+The CYLO 436402 appears to be a rebranded variant of the **A35 mini thermal
+printer** family (also sold under YHK branding, typically advertised as
+200 DPI). An [A35/YHK-0E50 BLE implementation](https://github.com/reneezmp/yhk-ble-printer)
+reports the same print width, UART service and WalkPrint raster commands.
+[Retail specifications](https://www.apfelkiste.ch/mini-bluetooth-thermodrucker-200-dpi-etiketten-notizen-fotos-gruen-355760.html)
+also match the CYLO's paper, battery and charging specifications. The exact
+OEM identity and firmware equivalence have not been independently verified;
+not all A35-labelled printers necessarily use WalkPrint.
+
 The WalkPrint / YHK raster protocol works on this printer. Other printers with
 the same Bluetooth UART service may use a different protocol, so a compatible
 Bluetooth connection alone doesn't guarantee that printing will work.
@@ -20,6 +29,7 @@ Bluetooth connection alone doesn't guarantee that printing will work.
 | Printer | Protocol | Status |
 |---|---|---|
 | CYLO Mini Thermal Printer (436402) | WalkPrint / YHK | Test patterns, text, photos and QR codes printed on physical hardware |
+| A35 mini thermal printer / YHK-0E50 (WalkPrint variants) | WalkPrint / YHK | Likely compatible; independently documented protocol, not separately tested with KittyPrint |
 | Other WalkPrint / YHK printers | WalkPrint / YHK | Not yet tested |
 | ESC/POS printers with the supported BLE UART service | ESC/POS raster | Experimental |
 
@@ -37,8 +47,9 @@ with.
 2. Open KittyPrint → **Printers** → **Find printers** and grant the Bluetooth
    permissions.
 3. Select your printer and open **Diagnostics**.
-4. For the CYLO printer, select **CYLO recommended profile** and print the
-   compatibility pattern.
+4. For the CYLO printer or a WalkPrint-compatible A35, select **CYLO recommended
+   profile** and print the compatibility pattern. On other A35 variants, start
+   conservatively and adjust the settings if necessary.
 
 ### Printer settings
 

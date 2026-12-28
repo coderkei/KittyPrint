@@ -3,6 +3,18 @@
 ## Confirmed on the CYLO 436402
 BLE name CYLO BTPRINTER; bonding works; ISSC service 49535343-fe7d-4ae5-8fa9-9fafd205e455; TX 49535343-8841-43f4-a8d4-ecbe34729bb3 (WRITE and WRITE NO RESPONSE); RX 49535343-1e4d-4bd9-ba61-23c647249616 (READ, NOTIFY); CCCD 00002902-0000-1000-8000-00805f9b34fb. Label states battery 3.7 V 1200 mAh, input 5 V 1 A. The tester successfully printed test patterns, photos and QR codes with KittyPrint 0.1.0 on the physical printer. No WalkPrint packet capture is available.
 
+## Likely A35 / YHK hardware family
+
+The CYLO 436402 appears to be a rebranded A35-family mini thermal printer.
+This is a supported inference, not a confirmed OEM or PCB identification.
+
+- [B&M's CYLO listing](https://www.bmstores.co.uk/products/cylo-mini-portable-thermal-printer-pink-4364021) identifies the retail product code as 436402.
+- [A35 WalkPrint retail specifications](https://www.apfelkiste.ch/mini-bluetooth-thermodrucker-200-dpi-etiketten-notizen-fotos-gruen-355760.html) list 200 DPI, 57 mm paper, a 1200 mAh battery and 5 V / 1 A input, matching the CYLO's observed specifications (nominal DPI has not been measured).
+- [reneezmp/yhk-ble-printer](https://github.com/reneezmp/yhk-ble-printer) identifies its tested YHK-0E50 as an A35, with a 384-dot raster, 57 mm paper, identical service and RX UUIDs, and the same YHK start and GS v 0 raster commands. Its write characteristic is 49535343-6daa-4d02-abf6-19569aca69fe, not the CYLO's 8841 characteristic. KittyPrint already supports both write UUIDs.
+- [Other A35 listings](https://www.mytrendyphone.co.uk/shop/a35-bluetooth-thermal-373175p.html) advertise AumiLabel rather than WalkPrint. Model name, enclosure and UART service alone do not establish firmware or protocol compatibility.
+
+The CYLO profile is a reasonable starting point on WalkPrint-compatible A35 variants. Only the CYLO-branded unit has been physically tested with KittyPrint; other A35/YHK devices need their own compatibility and sustained-print tests. The 200/203 DPI distinction is nominal until actual dot pitch is measured.
+
 ## Actual reference repositories inspected
 
 | Source and revision | Relevant findings | Licence observed |
