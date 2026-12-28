@@ -10,7 +10,7 @@ cloud services, and the app doesn't even request Internet permission.
 ## Printer support
 
 Development and hardware testing started with the **CYLO Mini Thermal Printer
-(436402)**, sold by B&M in the UK. It appears as `CYLO BTPRINTER` over Bluetooth
+(436402)**. It appears as `CYLO BTPRINTER` over Bluetooth
 Low Energy and uses a 384-dot print head on 57–58 mm continuous thermal paper.
 
 The WalkPrint / YHK raster protocol works on this printer. Other printers with
