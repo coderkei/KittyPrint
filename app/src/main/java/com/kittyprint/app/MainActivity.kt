@@ -75,6 +75,11 @@ private val light=lightColorScheme(primary=Color(0xff825276),onPrimary=Color.Whi
 private val dark=darkColorScheme(primary=Color(0xffedb9d9),onPrimary=Color(0xff48273f),primaryContainer=Color(0xff644059),secondary=Color(0xffd3baf7),secondaryContainer=Color(0xff514067),background=Color(0xff19141a),surface=Color(0xff201a21),surfaceVariant=Color(0xff423741))
 private data class Editor(val kind:String,val title:String)
 private val editors=listOf(Editor("text","Print text"),Editor("photo","Print photos"),Editor("label","Create labels"),Editor("document","Print documents"),Editor("code","QR & barcodes"),Editor("canvas","Custom layout"))
+private val imagePresets=linkedMapOf(
+    "Default" to Tone(), "Photograph" to Tone(Dither.FLOYD,brightness=12f),
+    "Illustration" to Tone(Dither.ATKINSON), "Anime" to Tone(Dither.JARVIS,contrast=1.1f),
+    "Line art" to Tone(Dither.THRESHOLD,threshold=150), "Text" to Tone(Dither.THRESHOLD)
+)
 private val templates=linkedMapOf("Storage" to "STORAGE\nContents: \nLocation:", "Cable" to "CABLE ID\nDevice: \nPort:", "Date" to "DATE\n${DateFormat.getDateInstance().format(Date())}", "Price" to "£0.00", "Note" to "NOTE\n", "Shopping list" to "SHOPPING LIST\n☐ Milk\n☐ Bread\n☐ ", "Checklist" to "CHECKLIST\n☐ First task\n☐ Second task")
 private fun permissions()=if(Build.VERSION.SDK_INT>=31) arrayOf(Manifest.permission.BLUETOOTH_SCAN,Manifest.permission.BLUETOOTH_CONNECT) else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
 private fun allowed(ctx:android.content.Context)=permissions().all { ctx.checkSelfPermission(it)==PackageManager.PERMISSION_GRANTED }
@@ -343,11 +348,11 @@ private fun allowed(ctx:android.content.Context)=permissions().all { ctx.checkSe
         ImageCropDialog(uri,onDismiss={pendingCrop=null}) { bitmap ->
             pendingCrop=null
             if(kind=="text"||kind=="label")attached=bitmap
-            else {photo=bitmap;pdf=null;value="";crop=0f;rotation=0;scale=1f}
+            else {raster=null;photo=bitmap;pdf=null;value="";crop=0f;rotation=0;scale=1f}
         }
     }
     LaunchedEffect(kind,value,style,tone,photo,pdf,page,format,rotation,scale,crop,margin,s.width,attached) {
-        generating=true; raster=null; error=""
+        generating=true; error=""
         delay(100)
         try {
             val result=withContext(Dispatchers.Default) {
@@ -364,10 +369,14 @@ private fun allowed(ctx:android.content.Context)=permissions().all { ctx.checkSe
             }
             raster=result.first; if(result.second>0) count=result.second
         } catch(e:CancellationException){throw e}
-        catch(e:Exception){error=e.message?:"Preview failed"}
+        catch(e:Exception){raster=null;error=e.message?:"Preview failed"}
         finally {generating=false}
     }
+    fun resetImageAdjustments() {
+        rotation=0;scale=1f;crop=0f;margin=8;tone=Tone()
+    }
     fun send() {
+        if(generating)return
         val r=raster ?: return
         permit {
             scope.launch {
@@ -387,7 +396,7 @@ private fun allowed(ctx:android.content.Context)=permissions().all { ctx.checkSe
             }
         }
     }
-    Page(mod) {
+    val controls: @Composable ColumnScope.()->Unit = {
         when(kind) {
             "text","label" -> {
                 if(kind=="label") Section("Template") { Choice("Built-in template",template,templates.keys.toList()){template=it;value=templates.getValue(it)}
@@ -430,23 +439,22 @@ private fun allowed(ctx:android.content.Context)=permissions().all { ctx.checkSe
                     if(printAll) OutlinedTextField(rangeEnd,{rangeEnd=it.filter(Char::isDigit)},label={Text("Last page (blank = all remaining)")},modifier=Modifier.fillMaxWidth())
                 }
                 if(photo!=null) Section("Size and crop") {
-                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedButton(onClick={rotation=(rotation+90)%360}){Text("Rotate 90°")};OutlinedButton(onClick={scale=1f;crop=0f;rotation=0}){Text("Reset")}}
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedButton(onClick={rotation=(rotation+90)%360}){Text("Rotate 90°")};OutlinedButton(onClick={resetImageAdjustments()}){Text("Reset all")}}
                     Adjust("Scale",scale,.2f..1f,"${(scale*100).roundToInt()}%"){scale=it}
                     Adjust("Centre crop",crop,0f..0.4f,"${(crop*100).roundToInt()}%"){crop=it}
                 }
                 if(photo!=null||pdf!=null) Adjust("Paper margins",margin.toFloat(),0f..48f,"${margin} dots"){margin=it.roundToInt()}
                 if(kind=="document"&&pdf==null&&photo==null&&value.isNotEmpty()) OutlinedTextField(value,{value=it.take(20000)},modifier=Modifier.fillMaxWidth(),label={Text("Imported text")})
                 Section("Image treatment") {
-                    var preset by remember {mutableStateOf("Photograph")}
-                    Choice("Preset",preset,listOf("Photograph","Illustration","Anime","Line art","Text")){
-                        preset=it; tone=when(it){"Photograph"->Tone(Dither.FLOYD,brightness=12f);"Illustration"->Tone(Dither.ATKINSON);"Anime"->Tone(Dither.JARVIS,contrast=1.1f);"Line art"->Tone(Dither.THRESHOLD,threshold=150);else->Tone(Dither.THRESHOLD)}
-                    }
+                    val preset=imagePresets.entries.firstOrNull{it.value==tone}?.key ?: "Custom"
+                    Choice("Preset",preset,imagePresets.keys.toList()){tone=imagePresets.getValue(it)}
                     Choice("Dithering",tone.algorithm,Dither.entries,{it.title}){tone=tone.copy(algorithm=it)}
                     Adjust("Brightness",tone.brightness,-100f..100f,tone.brightness.roundToInt().toString()){tone=tone.copy(brightness=it)}
                     Adjust("Contrast",tone.contrast,.4f..2.5f,"%.2f".format(tone.contrast)){tone=tone.copy(contrast=it)}
                     Adjust("Gamma",tone.gamma,.35f..3f,"%.2f".format(tone.gamma)){tone=tone.copy(gamma=it)}
                     Adjust("Threshold",tone.threshold.toFloat(),1f..254f,tone.threshold.toString()){tone=tone.copy(threshold=it.roundToInt())}
                     Toggle("Invert black and white",tone.invert){tone=tone.copy(invert=it)}
+                    TextButton(onClick={resetImageAdjustments()}){Text("Reset all adjustments")}
                 }
             }
             "code" -> {
@@ -455,13 +463,29 @@ private fun allowed(ctx:android.content.Context)=permissions().all { ctx.checkSe
                 Text("Codes are rendered without dithering and with integer-sized modules.")
             }
         }
-        if(generating) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if(generating && kind!="photo") LinearProgressIndicator(Modifier.fillMaxWidth())
         if(error.isNotEmpty()) Text(error,color=MaterialTheme.colorScheme.error)
-        Preview(raster)
+        if(kind!="photo")Preview(raster)
         Button(onClick={send()},enabled=raster!=null&&!generating,modifier=Modifier.fillMaxWidth()){Text(if(printAll&&pdf!=null)"Print page range" else "Print")}
         OutlinedButton(onClick={showSave=true},enabled=raster!=null&&!generating,modifier=Modifier.fillMaxWidth()){Text("Save project")}
         if(message.isNotEmpty()) Text(message,color=MaterialTheme.colorScheme.primary)
     }
+    if(kind=="photo"&&photo!=null) {
+        BoxWithConstraints(mod.fillMaxHeight()) {
+            if(maxWidth>=560.dp&&maxHeight<500.dp) {
+                Row(Modifier.fillMaxSize()) {
+                    PhotoPreview(raster,generating,Modifier.weight(1f).fillMaxHeight())
+                    Page(Modifier.weight(1f).fillMaxHeight(),controls)
+                }
+            } else {
+                val previewHeight=maxHeight*.48f
+                Column(Modifier.fillMaxSize()) {
+                    PhotoPreview(raster,generating,Modifier.fillMaxWidth().height(previewHeight))
+                    Page(Modifier.weight(1f).fillMaxWidth(),controls)
+                }
+            }
+        }
+    } else Page(mod,controls)
     if(showSave) AlertDialog(onDismissRequest={showSave=false},title={Text("Save project")},text={OutlinedTextField(name,{name=it},label={Text("Project name")})},confirmButton={TextButton(onClick={
         showSave=false; val r=raster ?: return@TextButton
         scope.launch {

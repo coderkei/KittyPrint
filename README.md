@@ -118,7 +118,10 @@ This also works with multiple images added to a custom layout.
 
 - Unicode text rasterised on the phone, including Japanese, with different fonts,
   sizes, alignments, styling, margins and borders.
-- Photo scaling, rotation, adjustable cropping, monochrome preview and tone controls.
+- Photo scaling, rotation, adjustable cropping and tone controls.
+- A fixed, live monochrome preview with zoom, panning and a full-screen view;
+  adjustment controls scroll independently. Reset all restores the default
+  image treatment, size, rotation and paper margins.
 - Threshold, Floyd–Steinberg, Atkinson, ordered Bayer and Jarvis–Judice–Ninke
   conversion, with photo, illustration, anime and line art presets.
 - Text-first label templates for storage, dates, prices, notes and checklists.
