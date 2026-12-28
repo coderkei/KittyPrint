@@ -4,7 +4,7 @@ KittyPrint is a privacy friendly Android app for small Bluetooth thermal printer
 designed as an alternative to WalkPrint, with an interface that's easier to use
 and more control over how images look on paper.
 
-This app is a privacy friendly & offiline alternative to the proprietary thermal printer apps. There are no accounts, adverts, tracking or
+This app is a privacy friendly & offline alternative to the proprietary thermal printer apps. There are no accounts, adverts, tracking or
 cloud services, and the app doesn't even request Internet permission.
 
 ## Printer support
