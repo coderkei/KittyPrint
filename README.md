@@ -1,41 +1,46 @@
 # KittyPrint
 
-KittyPrint is a privacy friendly Android app for small Bluetooth thermal printers. It's
-designed as an alternative to WalkPrint, with an interface that's easier to use
-and more control over how images look on paper.
+KittyPrint is a privacy-friendly, open-source Android app for the **A35 mini
+thermal printer (200 DPI)** and compatible WalkPrint / YHK printers, including
+models sold under different brand names. It's designed as an offline alternative
+to proprietary printer apps, with more control over photos, labels, text and
+custom print layouts.
 
-This app is a privacy friendly & offline alternative to the proprietary thermal printer apps. There are no accounts, adverts, tracking or
-cloud services, and the app doesn't even request Internet permission.
+There are no accounts, adverts, tracking or cloud services, and the app doesn't
+even request Internet permission.
 
 ## Printer support
 
-Development and hardware testing started with the **CYLO Mini Thermal Printer
-(436402)**. It appears as `CYLO BTPRINTER` over Bluetooth
-Low Energy and uses a 384-dot print head on 57–58 mm continuous thermal paper.
+The A35 is a compact Bluetooth thermal printer available under various brands
+and retail names. WalkPrint-compatible A35 / YHK variants use a 384-dot print
+head, approximately 200 DPI resolution and 57–58 mm thermal paper.
 
-The CYLO 436402 appears to be a rebranded variant of the **A35 mini thermal
-printer** family (also sold under YHK branding, typically advertised as
-200 DPI). An [A35/YHK-0E50 BLE implementation](https://github.com/reneezmp/yhk-ble-printer)
-reports the same print width, UART service and WalkPrint raster commands.
-[Retail specifications](https://www.apfelkiste.ch/mini-bluetooth-thermodrucker-200-dpi-etiketten-notizen-fotos-gruen-355760.html)
-also match the CYLO's paper, battery and charging specifications. The exact
-OEM identity and firmware equivalence have not been independently verified;
-not all A35-labelled printers necessarily use WalkPrint.
+KittyPrint was developed and tested on the **CYLO Mini Thermal Printer (436402)**,
+which appears to be a rebranded A35. This unit advertises itself as
+`CYLO BTPRINTER` over Bluetooth Low Energy.
 
-The WalkPrint / YHK raster protocol works on this printer. Other printers with
-the same Bluetooth UART service may use a different protocol, so a compatible
-Bluetooth connection alone doesn't guarantee that printing will work.
+The [A35 / YHK-0E50 BLE implementation](https://github.com/reneezmp/yhk-ble-printer)
+documents the same print width, UART service and WalkPrint raster commands,
+while [retail A35 specifications](https://www.apfelkiste.ch/mini-bluetooth-thermodrucker-200-dpi-etiketten-notizen-fotos-gruen-355760.html)
+match the CYLO's paper, battery and charging specifications.
 
 | Printer | Protocol | Status |
 |---|---|---|
-| CYLO Mini Thermal Printer (436402) | WalkPrint / YHK | Test patterns, text, photos and QR codes printed on physical hardware |
-| A35 mini thermal printer / YHK-0E50 (WalkPrint variants) | WalkPrint / YHK | Likely compatible; independently documented protocol, not separately tested with KittyPrint |
-| Other WalkPrint / YHK printers | WalkPrint / YHK | Not yet tested |
+| A35 / YHK-0E50 (WalkPrint variants) | WalkPrint / YHK | Likely compatible; independently documented protocol |
+| CYLO Mini Thermal Printer (436402), suspected A35 rebrand | WalkPrint / YHK | Tested with KittyPrint: text, test patterns, photos and QR codes |
+| Other A35 rebrands and WalkPrint / YHK printers | WalkPrint / YHK | Potentially compatible; not yet tested |
 | ESC/POS printers with the supported BLE UART service | ESC/POS raster | Experimental |
 
-The printer was tested with a Google Pixel 9 running Android 17. KittyPrint
-supports Android 8.0 and newer, though the full range of Android versions
-hasn't been tested yet.
+The A35 name and enclosure are not a guarantee of compatibility: some variants
+use different firmware or companion apps. The exact OEM identity of the CYLO
+unit has not been independently confirmed. If your printer is sold under a
+different name, check its original companion app and try the compatibility
+pattern in Diagnostics. See the [protocol documentation](docs/PROTOCOL.md)
+for the technical evidence.
+
+Hardware testing was carried out with a Google Pixel 9 running Android 17.
+KittyPrint supports Android 8.0 and newer, though the full range of Android
+versions hasn't been tested yet.
 
 ## Getting started
 
@@ -47,15 +52,15 @@ with.
 2. Open KittyPrint → **Printers** → **Find printers** and grant the Bluetooth
    permissions.
 3. Select your printer and open **Diagnostics**.
-4. For the CYLO printer or a WalkPrint-compatible A35, select **CYLO recommended
-   profile** and print the compatibility pattern. On other A35 variants, start
-   conservatively and adjust the settings if necessary.
+4. For a WalkPrint-compatible A35 or its CYLO rebrand, select **CYLO recommended
+   profile** and print the compatibility pattern. On unfamiliar variants, start
+   with the conservative profile and adjust the settings if necessary.
 
 ### Printer settings
 
-The recommended CYLO profile uses the settings below. They were found through
-testing on the actual printer, rather than assuming that faster Bluetooth
-transmission would always work.
+The following settings were verified on the CYLO-branded printer and are a
+useful starting point for other WalkPrint-compatible A35 variants. In the app,
+these settings are available as **CYLO recommended profile**.
 
 | Setting | Value |
 |---|---|
@@ -157,7 +162,7 @@ data and configurable transmission settings. It has test patterns, feed and
 status commands, raw hexadecimal transmission, and log export.
 
 The app does not display a made-up battery percentage or paper status. Those
-fields still need verification on the CYLO firmware.
+fields still need verification on individual printer firmware versions.
 
 ## Building from source
 
