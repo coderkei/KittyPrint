@@ -105,11 +105,20 @@ The adjustments are non-destructive and saved with the project.
 printer, including any blank space you've left on the canvas. You can save and
 reopen layouts to edit or print them again.
 
+### Image cropping
+
+When you choose an image, KittyPrint opens a crop grid before importing it.
+Drag the corners or edges to resize the selection, or drag inside it to move it.
+Choose **Import crop** to use the selected region or **Import whole image** to
+keep the original composition. The crop is read from the original file before
+resizing for print, retaining detail when you select a small part of a photo.
+This also works with multiple images added to a custom layout.
+
 ### Text, photos and labels
 
 - Unicode text rasterised on the phone, including Japanese, with different fonts,
   sizes, alignments, styling, margins and borders.
-- Photo scaling, rotation, centre cropping, monochrome preview and tone controls.
+- Photo scaling, rotation, adjustable cropping, monochrome preview and tone controls.
 - Threshold, Floyd–Steinberg, Atkinson, ordered Bayer and Jarvis–Judice–Ninke
   conversion, with photo, illustration, anime and line art presets.
 - Text-first label templates for storage, dates, prices, notes and checklists.

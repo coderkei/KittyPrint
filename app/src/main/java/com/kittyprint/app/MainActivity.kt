@@ -313,6 +313,7 @@ private fun allowed(ctx:android.content.Context)=permissions().all { ctx.checkSe
     var savedId by remember(opened){mutableStateOf(opened?.id)}
     var message by remember {mutableStateOf("")}
     var attached by remember(kind,opened){mutableStateOf(if(kind=="text"||kind=="label") opened?.let{vm.projects.sourceBitmap(it.id)} else null)}
+    var pendingCrop by remember(kind){mutableStateOf<Uri?>(null)}
     fun load(uri:Uri) {
         scope.launch {
             generating=true
@@ -327,8 +328,7 @@ private fun allowed(ctx:android.content.Context)=permissions().all { ctx.checkSe
                         value=withContext(Dispatchers.IO){ctx.contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText().take(20000) }}; pdf=null;photo=null
                     }
                     else -> {
-                        val b=withContext(Dispatchers.IO){Render.image(ctx,uri)}
-                        if(kind=="text"||kind=="label") attached=b else {photo=b;pdf=null;value=""}
+                        pendingCrop=uri
                     }
                 }
                 error=""
@@ -339,6 +339,13 @@ private fun allowed(ctx:android.content.Context)=permissions().all { ctx.checkSe
     val picker=rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()){it?.let(::load)}
     val file=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){it?.let(::load)}
     LaunchedEffect(initialUri){initialUri?.let(::load)}
+    pendingCrop?.let { uri ->
+        ImageCropDialog(uri,onDismiss={pendingCrop=null}) { bitmap ->
+            pendingCrop=null
+            if(kind=="text"||kind=="label")attached=bitmap
+            else {photo=bitmap;pdf=null;value="";crop=0f;rotation=0;scale=1f}
+        }
+    }
     LaunchedEffect(kind,value,style,tone,photo,pdf,page,format,rotation,scale,crop,margin,s.width,attached) {
         generating=true; raster=null; error=""
         delay(100)

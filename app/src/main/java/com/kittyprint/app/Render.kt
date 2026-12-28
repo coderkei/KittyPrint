@@ -35,17 +35,52 @@ object Render {
         if(options.border) c.drawRect(2f,2f,width-3f,h-3f,Paint().apply { style=Paint.Style.STROKE; strokeWidth=3f; color=Color.BLACK })
         return b
     }
-    fun image(ctx: Context,uri: Uri): Bitmap {
+    fun image(ctx: Context,uri: Uri,crop: CropBounds=CropBounds(),maxWidth:Int=4096,maxHeight:Int=4096): Bitmap {
+        fun scaleFor(region:CropPixels)=minOf(1.0,maxWidth.toDouble()/region.width,maxHeight.toDouble()/region.height)
         if(android.os.Build.VERSION.SDK_INT>=28) return ImageDecoder.decodeBitmap(ImageDecoder.createSource(ctx.contentResolver,uri)){ decoder, info, _ ->
             decoder.allocator=ImageDecoder.ALLOCATOR_SOFTWARE
-            val max=maxOf(info.size.width,info.size.height)
-            if(max>4096) decoder.setTargetSize((info.size.width*4096L/max).toInt().coerceAtLeast(1),(info.size.height*4096L/max).toInt().coerceAtLeast(1))
+            val width=info.size.width
+            val height=info.size.height
+            // Downsample according to the selected area, not the entire original photo.
+            val scale=scaleFor(crop.pixels(width,height))
+            val w=(width*scale).roundToInt().coerceAtLeast(1)
+            val h=(height*scale).roundToInt().coerceAtLeast(1)
+            if(w!=width||h!=height)decoder.setTargetSize(w,h)
+            val region=crop.pixels(w,h)
+            if(crop!=CropBounds())decoder.setCrop(Rect(region.left,region.top,region.right,region.bottom))
         }
         val bounds=BitmapFactory.Options().apply { inJustDecodeBounds=true }
         ctx.contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it,null,bounds) }
+        require(bounds.outWidth>0&&bounds.outHeight>0) { "Unsupported image" }
+        val region=crop.pixels(bounds.outWidth,bounds.outHeight)
         var sample=1
-        while(maxOf(bounds.outWidth,bounds.outHeight)/sample>4096) sample*=2
-        return ctx.contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it,null,BitmapFactory.Options().apply { inSampleSize=sample }) } ?: error("Unsupported image")
+        val scale=scaleFor(region)
+        while(sample*2<=1.0/scale)sample*=2
+        val options=BitmapFactory.Options().apply { inSampleSize=sample;inPreferredConfig=Bitmap.Config.ARGB_8888 }
+        val bitmap=if(crop==CropBounds()) {
+            ctx.contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it,null,options) }
+        } else {
+            // Region decoding avoids allocating an entire high-resolution photo on older Android versions.
+            val decoded=runCatching {
+                ctx.contentResolver.openInputStream(uri)!!.use { stream ->
+                    val decoder=requireNotNull(BitmapRegionDecoder.newInstance(stream,false))
+                    try {decoder.decodeRegion(Rect(region.left,region.top,region.right,region.bottom),options)}
+                    finally {decoder.recycle()}
+                }
+            }.getOrNull()
+            decoded ?: run {
+                // Some formats, such as GIF, do not support region decoding.
+                while((bounds.outWidth.toLong()/sample)*(bounds.outHeight.toLong()/sample)>16_000_000L)sample*=2
+                options.inSampleSize=sample
+                val full=ctx.contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it,null,options) }
+                    ?: error("Unsupported image")
+                val area=crop.pixels(full.width,full.height)
+                Bitmap.createBitmap(full,area.left,area.top,area.width,area.height)
+            }
+        } ?: error("Unsupported image")
+        val finalScale=scaleFor(CropBounds().pixels(bitmap.width,bitmap.height))
+        return if(finalScale<1)Bitmap.createScaledBitmap(bitmap,(bitmap.width*finalScale).roundToInt().coerceAtLeast(1),
+            (bitmap.height*finalScale).roundToInt().coerceAtLeast(1),true) else bitmap
     }
     fun fit(source: Bitmap,width: Int,margin: Int=0,scale: Float=1f,rotation: Int=0,crop: Float=0f): Bitmap {
         val dx=(source.width*crop.coerceIn(0f,.4f)).toInt()

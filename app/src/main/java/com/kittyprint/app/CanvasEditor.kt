@@ -1,6 +1,7 @@
 package com.kittyprint.app
 
 import android.graphics.Bitmap
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -19,7 +20,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -32,7 +32,6 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @Composable fun CanvasEditor(mod:Modifier,vm:KittyModel,settings:PrintSettings,opened:Saved?,permit:((()->Unit))->Unit) {
-    val ctx=LocalContext.current
     val scope=rememberCoroutineScope()
     val transfer by vm.ble.transfer.collectAsState()
     var draft by remember { mutableStateOf((vm.rollDraft ?: RollDraft(RollDocument(settings.width))).let{it.copy(document=it.document.atWidth(settings.width))}) }
@@ -71,20 +70,16 @@ import kotlin.math.roundToInt
             finally { processing=false }
         } else if(doc.width!=settings.width) change(doc.atWidth(settings.width))
     }
+    var pendingImages by remember { mutableStateOf<List<Uri>>(emptyList()) }
     val picker=rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(10)){uris->
-        if(uris.isNotEmpty())scope.launch {
-            processing=true
-            try {
-                for(uri in uris) {
-                    val image=withContext(Dispatchers.IO){Render.image(ctx,uri)}
-                    // Only keep enough pixels for future layout resizing on a 384-dot head.
-                    val reduced=withContext(Dispatchers.Default){
-                        val scale=minOf(1f,768f/image.width,6000f/image.height)
-                        if(scale<1) Bitmap.createScaledBitmap(image,(image.width*scale).roundToInt().coerceAtLeast(1),(image.height*scale).roundToInt().coerceAtLeast(1),true) else image
-                    }
-                    add(reduced,"Image")
-                }
-            } catch(e:Exception){error=e.message.orEmpty()} finally{processing=false}
+        pendingImages=uris
+    }
+    pendingImages.firstOrNull()?.let { uri ->
+        key(uri) {
+            ImageCropDialog(uri,canvasImage=true,onDismiss={pendingImages=pendingImages.drop(1)}) { bitmap ->
+                add(bitmap,"Image")
+                pendingImages=pendingImages.drop(1)
+            }
         }
     }
     fun render(action:(Raster)->Unit) {
