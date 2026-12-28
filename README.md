@@ -1,0 +1,174 @@
+# KittyPrint
+
+KittyPrint is a native Android app for small Bluetooth thermal printers. It's
+designed as an alternative to WalkPrint, with an interface that's easier to use
+and more control over how images look on paper.
+
+Everything happens on your phone. There are no accounts, adverts, tracking or
+cloud services, and the app doesn't even request Internet permission.
+
+## Printer support
+
+Development and hardware testing started with the **CYLO Mini Thermal Printer
+(436402)**, sold by B&M in the UK. It appears as `CYLO BTPRINTER` over Bluetooth
+Low Energy and uses a 384-dot print head on 57–58 mm continuous thermal paper.
+
+The WalkPrint / YHK raster protocol works on this printer. Other printers with
+the same Bluetooth UART service may use a different protocol, so a compatible
+Bluetooth connection alone doesn't guarantee that printing will work.
+
+| Printer | Protocol | Status |
+|---|---|---|
+| CYLO Mini Thermal Printer (436402) | WalkPrint / YHK | Test patterns, text, photos and QR codes printed on physical hardware |
+| Other WalkPrint / YHK printers | WalkPrint / YHK | Not yet tested |
+| ESC/POS printers with the supported BLE UART service | ESC/POS raster | Experimental |
+
+The printer was tested with a Google Pixel 9 running Android 17. KittyPrint
+supports Android 8.0 and newer, though the full range of Android versions
+hasn't been tested yet.
+
+## Getting started
+
+Install the APK from the [releases page](../../releases) once a release is
+published. If Android asks, allow installation from the app you opened the APK
+with.
+
+1. Turn the printer on and disconnect it from WalkPrint or any other app.
+2. Open KittyPrint → **Printers** → **Find printers** and grant the Bluetooth
+   permissions.
+3. Select your printer and open **Diagnostics**.
+4. For the CYLO printer, select **CYLO recommended profile** and print the
+   compatibility pattern.
+
+### Printer settings
+
+The recommended CYLO profile uses the settings below. They were found through
+testing on the actual printer, rather than assuming that faster Bluetooth
+transmission would always work.
+
+| Setting | Value |
+|---|---|
+| Protocol | WalkPrint / YHK |
+| Packet size | 180 bytes |
+| Delay between packets | 10 ms |
+| Write with response | On |
+| Raster rows per frame | 16 |
+| Print width | 384 dots |
+
+If your printer prints slowly, stops partway through a job or produces broken
+images, adjust the transmission settings in Diagnostics. You may need smaller
+packets or a longer delay depending on the printer and its firmware. The
+conservative settings are also available as a fallback. Actual packet size is
+limited by Bluetooth's negotiated MTU.
+
+See the [protocol notes](docs/PROTOCOL.md) for technical details.
+
+## What it does
+
+### Custom layouts
+
+The paper is a continuous canvas rather than a fixed-size page. Set its length
+from 10 mm to 1.5 m, or use **Fit** to shorten it to the content. Add multiple
+images, text and QR codes, then arrange them wherever you like. If you resize
+an element beyond the bottom of the canvas, the paper grows automatically
+(up to 1.5 m); scaling down does not shorten it until you use **Fit**.
+
+Tap an element to select it. Drag the move handle in its upper-left corner or
+the resize handle in its lower-right corner. Swiping across the rest of the page
+scrolls normally, even if one image fills the whole paper. Use the zoom control,
+Top and Bottom shortcuts, or **Size / position** for more precise changes
+without hunting for a handle.
+
+Select an image and open **Image treatment** to adjust its brightness, contrast,
+gamma, threshold, inversion and dithering independently of the other images.
+The adjustments are non-destructive and saved with the project.
+
+**Preview / print** shows the exact monochrome bitmap that will be sent to the
+printer, including any blank space you've left on the canvas. You can save and
+reopen layouts to edit or print them again.
+
+### Text, photos and labels
+
+- Unicode text rasterised on the phone, including Japanese, with different fonts,
+  sizes, alignments, styling, margins and borders.
+- Photo scaling, rotation, centre cropping, monochrome preview and tone controls.
+- Threshold, Floyd–Steinberg, Atkinson, ordered Bayer and Jarvis–Judice–Ninke
+  conversion, with photo, illustration, anime and line art presets.
+- Text-first label templates for storage, dates, prices, notes and checklists.
+  Use Custom layout for more freedom when arranging a label.
+
+### Documents and codes
+
+- Open PDFs, text files and images, including through Android's share menu.
+- Print PDF pages or a page range.
+- Generate QR Code, Code 128, Code 39, EAN-13, EAN-8 and UPC-A locally, without
+  dithering the codes.
+
+The app also keeps saved projects and optional print history in its own local
+storage. Uninstalling it removes this data. No Android system PrintService is
+included at present.
+
+### Diagnostics
+
+The diagnostics page is useful for testing new printers: it shows the discovered
+GATT services and characteristics, negotiated MTU, connection logs, notification
+data and configurable transmission settings. It has test patterns, feed and
+status commands, raw hexadecimal transmission, and log export.
+
+The app does not display a made-up battery percentage or paper status. Those
+fields still need verification on the CYLO firmware.
+
+## Building from source
+
+KittyPrint uses Kotlin, Jetpack Compose, Material 3, Android's Bluetooth GATT
+APIs and DataStore. You'll need Android Studio or the command-line tools, a
+JDK 17 or newer, Android SDK Platform 36 and Build Tools 36.0.0.
+
+Open the project in Android Studio and let Gradle sync, or set
+`ANDROID_HOME` to your SDK and run:
+
+```bash
+./gradlew :app:testDebugUnitTest :app:assembleDebug
+```
+
+On Windows use `gradlew.bat` in place of `./gradlew`. The included wrapper
+uses Gradle 8.13. The first build needs Internet access to download dependencies;
+the installed app itself works offline.
+
+The APK is at `app/build/outputs/apk/debug/app-debug.apk`. Install it with:
+
+```bash
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Debug builds are signed with a development key. For distribution, use your own
+persistent signing key and keep it outside the repository. Android requires
+the same signing certificate for updates to an existing installation.
+
+## Where things are
+
+```text
+app/src/main/java/com/kittyprint/app/
+  MainActivity.kt    Navigation, editors, settings and diagnostics
+  CanvasEditor.kt    Continuous paper editor and image controls
+  RollLayout.kt      Layout geometry and raster compositing
+  Render.kt          Text, bitmap, PDF and barcode rendering
+  Protocol.kt        Raster encoding, dithering and printer commands
+  BlePrinter.kt      Bluetooth discovery, connection and transmission
+  Store.kt           Preferences, projects and history
+app/src/test/        Protocol and layout unit tests
+app/src/main/res/    App icon and Android resources
+```
+
+- [Printer protocol](docs/PROTOCOL.md)
+- [Third-party notices](docs/NOTICE.md)
+
+## Licence
+
+KittyPrint is licensed under the GNU General Public License version 3, or (at
+your option) any later version. See [LICENSE](LICENSE). Third-party dependencies
+have their own licence terms; see the [third-party notices](docs/NOTICE.md).
+
+## Developer note
+
+This project was developed with assistance from AI language models. Some source code was generated or refined using AI, with generated code reviewed, modified, and integrated by the project author where appropriate.
