@@ -15,6 +15,28 @@ private val Context.preferences by preferencesDataStore("kittyprint")
 class Preferences(private val ctx: Context) {
     private fun k(name:String)=stringPreferencesKey(name)
     val address=ctx.preferences.data.map { it[k("address")] }
+    private val profileKey=stringSetPreferencesKey("printer_profiles")
+    val profiles=ctx.preferences.data.map { p ->
+        p[profileKey].orEmpty().mapNotNull{encoded->runCatching{ProfileFile.decode(encoded)}.getOrNull()}.sortedBy{it.name.lowercase()}
+    }
+    suspend fun saveProfile(profile:PrinterProfile,replaceName:String?=null) {
+        ctx.preferences.edit { p ->
+            val records=p[profileKey].orEmpty().toMutableSet()
+            val names=records.mapNotNull{runCatching{ProfileFile.decode(it).name}.getOrNull()}
+            require(PrinterProfile.builtIn.none{it.name.equals(profile.name,true)}) { "This name is reserved for a built-in profile." }
+            require(names.none{it.equals(profile.name,true)&&!it.equals(replaceName,true)}) { "A profile with that name already exists." }
+            if(replaceName!=null)records.removeAll{runCatching{ProfileFile.decode(it).name.equals(replaceName,true)}.getOrDefault(false)}
+            require(records.size<100) { "Delete an existing profile before adding another." }
+            records.add(ProfileFile.encode(profile))
+            p[profileKey]=records
+        }
+    }
+    suspend fun deleteProfile(name:String) {
+        ctx.preferences.edit { p ->
+            p[profileKey]=p[profileKey].orEmpty().filterNot{runCatching{ProfileFile.decode(it).name.equals(name,true)}.getOrDefault(false)}.toSet()
+        }
+    }
+
     val settings=ctx.preferences.data.map { p ->
         fun s(key:String,default:String)=p[k(key)] ?: default
         PrintSettings(

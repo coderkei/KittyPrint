@@ -118,7 +118,7 @@ private fun allowed(ctx:android.content.Context)=permissions().all { ctx.checkSe
     MaterialTheme(colorScheme=colors) {
         Scaffold(
             snackbarHost={ SnackbarHost(snack) },
-            topBar={ TopAppBar(title={ Text(if(route=="home") "KittyPrint" else editors.find { it.kind==route }?.title ?: when(route){"printers"->"Printers";"diagnostics"->"Diagnostics";"saved"->"Saved projects";"history"->"Print history";"settings"->"Settings";else->"KittyPrint"},fontWeight=FontWeight.SemiBold) },
+            topBar={ TopAppBar(title={ Text(if(route=="home") "KittyPrint" else editors.find { it.kind==route }?.title ?: when(route){"printers"->"Printers";"diagnostics"->"Diagnostics";"profiles"->"Printer profiles";"saved"->"Saved projects";"history"->"Print history";"settings"->"Settings";else->"KittyPrint"},fontWeight=FontWeight.SemiBold) },
                 navigationIcon={ if(route!="home") TextButton(onClick={navigate("home")}) { Text("‹ Back") } else Image(painterResource(R.drawable.ic_printer),null,Modifier.padding(start=12.dp).size(38.dp)) },
                 actions={ if(route=="home") TextButton(onClick={navigate("settings")}) { Text("Settings") } else if(route!="printers") TextButton(onClick={navigate("printers")}) { Text(if(link.ready) "Connected" else "Printer") } }) },
             bottomBar={
@@ -134,8 +134,9 @@ private fun allowed(ctx:android.content.Context)=permissions().all { ctx.checkSe
                 val mod=Modifier.widthIn(max=680.dp).fillMaxWidth()
                 when(route) {
                     "home"->Home(mod,link){navigate(it)}
-                    "printers"->Printers(mod,vm, { requireBluetooth { vm.ble.scan() } }, {d->requireBluetooth{vm.select(d)}}, {navigate("diagnostics")})
-                    "diagnostics"->Diagnostics(mod,vm,settings,link) { requireBluetooth { it() } }
+                    "printers"->Printers(mod,vm, { requireBluetooth { vm.ble.scan() } }, {d->requireBluetooth{vm.select(d)}}, {navigate("diagnostics")},{navigate("profiles")})
+                    "diagnostics"->Diagnostics(mod,vm,settings,link,{navigate("profiles")}) { requireBluetooth { it() } }
+                    "profiles"->PrinterProfiles(mod,vm,settings,link.name)
                     "settings"->Settings(mod,settings,vm::saveSettings)
                     "saved","history"->SavedScreen(mod,vm,route=="history") { s -> opened=s; route=if(!s.history && (s.kind=="canvas" || s.text!=null || s.hasSource)) s.kind else "savedPreview"; sharedText=s.text.orEmpty(); sharedUri=null }
                     "savedPreview"->SavedPreview(mod,vm,opened,settings) { requireBluetooth { it() } }
@@ -146,10 +147,10 @@ private fun allowed(ctx:android.content.Context)=permissions().all { ctx.checkSe
         }
     }
 }
-@Composable private fun Page(mod:Modifier,content:@Composable ColumnScope.()->Unit) {
+@Composable internal fun Page(mod:Modifier,content:@Composable ColumnScope.()->Unit) {
     Column(mod.verticalScroll(rememberScrollState()).padding(horizontal=20.dp,vertical=14.dp),verticalArrangement=Arrangement.spacedBy(14.dp),content=content)
 }
-@Composable private fun Section(title:String,content:@Composable ColumnScope.()->Unit) {
+@Composable internal fun Section(title:String,content:@Composable ColumnScope.()->Unit) {
     Card(colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.65f)),shape=RoundedCornerShape(20.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
             Text(title,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold); content()
@@ -186,7 +187,7 @@ private fun allowed(ctx:android.content.Context)=permissions().all { ctx.checkSe
         OutlinedButton(onClick={nav("diagnostics")},modifier=Modifier.fillMaxWidth()) { Text("Printer diagnostics") }
     }
 }
-@Composable private fun Printers(mod:Modifier,vm:KittyModel,scan:()->Unit,select:(PrinterDevice)->Unit,diag:()->Unit) {
+@Composable private fun Printers(mod:Modifier,vm:KittyModel,scan:()->Unit,select:(PrinterDevice)->Unit,diag:()->Unit,profiles:()->Unit) {
     val link by vm.ble.state.collectAsState(); val devices by vm.ble.devices.collectAsState(); val scanning by vm.ble.scanning.collectAsState()
     var all by remember { mutableStateOf(false) }
     val ctx=LocalContext.current
@@ -194,6 +195,7 @@ private fun allowed(ctx:android.content.Context)=permissions().all { ctx.checkSe
         Section("Current printer") { Text(link.name ?: "No printer selected",style=MaterialTheme.typography.titleLarge); Text(link.message); link.address?.let{Text(it)}
             if(link.address!=null) OutlinedButton(onClick={vm.disconnect()}) { Text("Disconnect / forget") }
             Button(onClick=diag) { Text("Diagnostics") }
+            OutlinedButton(onClick=profiles) { Text("Printer profiles") }
         }
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             Button(onClick=if(scanning) vm.ble::stopScan else scan,modifier=Modifier.weight(1f)) { Text(if(scanning) "Stop scan" else "Find printers") }
@@ -229,7 +231,7 @@ private fun allowed(ctx:android.content.Context)=permissions().all { ctx.checkSe
         Section("Printing") { Toggle("Automatically reconnect",s.reconnect){set(s.copy(reconnect=it))}; Toggle("Keep print history",s.history){set(s.copy(history=it))}; Text("KittyPrint runs entirely offline. No account, network permission or analytics.") }
     }
 }
-@Composable private fun Diagnostics(mod:Modifier,vm:KittyModel,s:PrintSettings,link:LinkState,permit:((()->Unit))->Unit) {
+@Composable private fun Diagnostics(mod:Modifier,vm:KittyModel,s:PrintSettings,link:LinkState,profiles:()->Unit,permit:((()->Unit))->Unit) {
     val logs by vm.ble.logs.collectAsState(); val status by vm.ble.status.collectAsState()
     var hex by remember { mutableStateOf("1E 47 03") }; var error by remember { mutableStateOf("") }
     val ctx=LocalContext.current
@@ -245,9 +247,10 @@ private fun allowed(ctx:android.content.Context)=permissions().all { ctx.checkSe
             Choice("Raster rows per frame",s.rows,listOf(1,2,4,8,16,32,64)){vm.saveSettings(s.copy(rows=it))}
             Choice("Print width (dots)",s.width,listOf(128,192,256,320,384)){vm.saveSettings(s.copy(width=it))}
             Choice("Final feed (lines)",s.feed,listOf(0,1,2,4,8,16)){vm.saveSettings(s.copy(feed=it))}
-            Button(onClick={vm.saveSettings(s.copy(protocol=PrinterProtocol.WALKPRINT,packetSize=180,packetDelay=10,response=true,rows=16,width=384))}){Text("CYLO recommended profile")}
+            Button(onClick={vm.saveSettings(PrinterProfile.cylo.applyTo(s))}){Text("CYLO recommended profile")}
             Text("Tested on CYLO 436402. Adjust the settings if your printer does not print correctly.",style=MaterialTheme.typography.bodySmall)
-            OutlinedButton(onClick={vm.saveSettings(s.copy(protocol=PrinterProtocol.WALKPRINT,packetSize=20,packetDelay=15,response=true,rows=1,feed=4,width=384))}){Text("Restore conservative defaults")}
+            OutlinedButton(onClick={vm.saveSettings(PrinterProfile.conservative.applyTo(s))}){Text("Restore conservative defaults")}
+            OutlinedButton(onClick=profiles){Text("Manage printer profiles")}
         }
         Section("Compatibility tests") {
             Text("Start with the small test pattern. Data sent does not mean paper output was verified.")

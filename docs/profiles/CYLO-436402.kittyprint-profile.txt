@@ -1,0 +1,10 @@
+feed=4
+format=kittyprint-printer-profile
+name=CYLO 436402 (recommended)
+packetDelay=10
+packetSize=180
+protocol=WALKPRINT
+response=true
+rows=16
+version=1
+width=384

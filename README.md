@@ -61,7 +61,25 @@ packets or a longer delay depending on the printer and its firmware. The
 conservative settings are also available as a fallback. Actual packet size is
 limited by Bluetooth's negotiated MTU.
 
-See the [protocol notes](docs/PROTOCOL.md) for technical details.
+### Sharing printer profiles
+
+Open **Printers → Printer profiles** (or **Diagnostics → Manage printer
+profiles**) to save your current working settings under a name, apply a saved
+profile or export it as a `.kittyprint-profile.txt` file. You can share this
+file with other KittyPrint users. They can import it, review its settings, save
+it and explicitly apply it to their own printer.
+
+The [tested CYLO profile](docs/profiles/CYLO-436402.kittyprint-profile.txt) and
+conservative profile are built in and can be
+exported too. Profiles include only the printer protocol, packet size, delay,
+write mode, raster rows per frame, printable width and final feed. They don't
+include a Bluetooth MAC address, print history or personal app preferences.
+Importing a profile never connects to a printer or starts a print job.
+
+A shared profile is not proof of compatibility with every printer or firmware.
+Start with the compatibility test, and adjust settings if needed. See the
+[profile format](docs/PRINTER_PROFILES.md) and the
+[protocol notes](docs/PROTOCOL.md) for technical details.
 
 ## What it does
 
@@ -155,12 +173,15 @@ app/src/main/java/com/kittyprint/app/
   Render.kt          Text, bitmap, PDF and barcode rendering
   Protocol.kt        Raster encoding, dithering and printer commands
   BlePrinter.kt      Bluetooth discovery, connection and transmission
-  Store.kt           Preferences, projects and history
+  Store.kt           Preferences, profiles, projects and history
+  PrinterProfile.kt  Portable printer settings and profile file format
+  PrinterProfiles.kt Profile management screen and document import/export
 app/src/test/        Protocol and layout unit tests
 app/src/main/res/    App icon and Android resources
 ```
 
 - [Printer protocol](docs/PROTOCOL.md)
+- [Printer profile format](docs/PRINTER_PROFILES.md)
 - [Third-party notices](docs/NOTICE.md)
 
 ## Licence
