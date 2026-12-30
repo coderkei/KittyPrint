@@ -187,33 +187,6 @@ The APK is at `app/build/outputs/apk/debug/app-debug.apk`. Install it with:
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-### Release builds
-
-Debug APKs are for testing. The GitHub Actions workflow also builds an
-**unsigned release APK**, available as the `KittyPrint-release-unsigned`
-artifact. An unsigned APK cannot be installed; sign it with your own release
-key before uploading it to GitHub Releases.
-
-To create a signed release build locally, open the project in Android Studio
-and use **Build → Generate Signed Bundle / APK → APK**, choose or create your
-release keystore, then select the release variant. Keep your keystore and
-passwords outside the repository, with a secure backup.
-
-Alternatively, build an unsigned release from the command line:
-
-```bash
-./gradlew :app:assembleRelease
-```
-
-Sign `app/build/outputs/apk/release/app-release-unsigned.apk` with the Android
-SDK's `apksigner` and your own release keystore.
-
-Android requires the same signing certificate for updates. Switching from a
-debug-signed APK to the first release-signed APK requires uninstalling the
-debug version first, which removes its local projects, printer profiles and
-settings. Export any profiles you want to keep before uninstalling. Do not
-publish private signing keys or passwords.
-
 ## Where things are
 
 ```text
